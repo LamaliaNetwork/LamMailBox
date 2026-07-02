@@ -52,7 +52,7 @@ public class ConfigMailGuiFactory implements MailGuiFactory {
         this.navigationHelper = new GuiNavigationHelper(plugin, actionKey, itemStyler);
         this.paginationBuilder = new PaginationBuilder(plugin, actionKey, decorationKey, itemStyler);
         this.commandItemUi = new CommandItemUiComposer(plugin, itemStyler, commandItemIndexKey, commandItemActionKey);
-        this.mailCreationBuilder = new MailCreationViewBuilder(plugin, itemStyler, navigationHelper, commandItemUi, this::addDecorations, this::isEnabled);
+        this.mailCreationBuilder = new MailCreationViewBuilder(plugin, itemStyler, navigationHelper, commandItemUi, actionKey, this::addDecorations, this::isEnabled);
     }
 
     private ItemStack styledCommandIcon(String basePath, ItemStack existing, int commandCount, String summary) {
@@ -181,9 +181,10 @@ public class ConfigMailGuiFactory implements MailGuiFactory {
         Inventory inv = Bukkit.createInventory(null, size, plugin.legacy(config().getString("gui.main.title")));
         addDecorations(inv, "gui.main");
 
-        addCreateMailButton(inv, viewer, viewer);
-        addSentMailButton(inv);
-        loadPlayerMails(viewer, viewer, inv);
+        boolean hasComposePermission = MainMailboxControls.hasComposePermission(viewer, config());
+        addCreateMailButton(inv, viewer, viewer, hasComposePermission);
+        addSentMailButton(inv, hasComposePermission);
+        loadPlayerMails(viewer, viewer, inv, hasComposePermission);
         return inv;
     }
 
@@ -194,9 +195,10 @@ public class ConfigMailGuiFactory implements MailGuiFactory {
         Inventory inv = Bukkit.createInventory(null, size, plugin.legacy(title));
         addDecorations(inv, "gui.main");
 
-        addCreateMailButton(inv, admin, target);
-        addSentMailButton(inv);
-        loadPlayerMails(admin, target, inv);
+        boolean hasComposePermission = MainMailboxControls.hasComposePermission(admin, config());
+        addCreateMailButton(inv, admin, target, hasComposePermission);
+        addSentMailButton(inv, hasComposePermission);
+        loadPlayerMails(admin, target, inv, hasComposePermission);
         return inv;
     }
 
@@ -423,8 +425,8 @@ public class ConfigMailGuiFactory implements MailGuiFactory {
         return mailCreationBuilder.createCommandItemCreator(viewer);
     }
 
-    private void addCreateMailButton(Inventory inv, Player viewer, Player target) {
-        if (!isEnabled("gui.main.items.create-mail")) {
+    private void addCreateMailButton(Inventory inv, Player viewer, Player target, boolean hasComposePermission) {
+        if (!MainMailboxControls.shouldRenderCreateButton(config(), hasComposePermission)) {
             return;
         }
         ItemStack createBook = new ItemStack(Material.valueOf(config().getString("gui.main.items.create-mail.material")));
@@ -452,8 +454,8 @@ public class ConfigMailGuiFactory implements MailGuiFactory {
         inv.setItem(config().getInt("gui.main.items.create-mail.slot"), createBook);
     }
 
-    private void addSentMailButton(Inventory inv) {
-        if (!isEnabled("gui.main.items.sent-mail")) {
+    private void addSentMailButton(Inventory inv, boolean hasComposePermission) {
+        if (!MainMailboxControls.shouldRenderSentMailButton(config(), hasComposePermission)) {
             return;
         }
         ItemStack sentMailButton = new ItemStack(Material.valueOf(config().getString("gui.main.items.sent-mail.material")));
@@ -482,7 +484,7 @@ public class ConfigMailGuiFactory implements MailGuiFactory {
         inv.setItem(config().getInt("gui.sent-mail.items.back-button.slot"), backButton);
     }
 
-    private void loadPlayerMails(Player viewer, Player target, Inventory inv) {
+    private void loadPlayerMails(Player viewer, Player target, Inventory inv, boolean hasComposePermission) {
         if (!isEnabled("gui.main.items.mail-display")) {
             return;
         }
@@ -527,10 +529,10 @@ public class ConfigMailGuiFactory implements MailGuiFactory {
         }
 
         Set<Integer> reservedSlots = new HashSet<>();
-        if (isEnabled("gui.main.items.create-mail")) {
+        if (MainMailboxControls.shouldRenderCreateButton(config(), hasComposePermission)) {
             reservedSlots.add(config().getInt("gui.main.items.create-mail.slot"));
         }
-        if (isEnabled("gui.main.items.sent-mail")) {
+        if (MainMailboxControls.shouldRenderSentMailButton(config(), hasComposePermission)) {
             reservedSlots.add(config().getInt("gui.main.items.sent-mail.slot"));
         }
 

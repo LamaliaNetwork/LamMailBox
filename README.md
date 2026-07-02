@@ -1,6 +1,6 @@
 LamMailBox lets admins deliver items and rich-text messages to players who don’t need to be online. It’s a lightweight mailbox system for Paper/Folia 1.20+ that works from commands or plugin triggers.
 
-**Latest release:** v1.5.3
+**Latest release:** v1.7.1
 
 ## Key Features
 

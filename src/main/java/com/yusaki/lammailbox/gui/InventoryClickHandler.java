@@ -6,9 +6,8 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.UUID;
 
 public class InventoryClickHandler implements MailInventoryHandler {
     private final LamMailBox plugin;
@@ -58,45 +57,71 @@ public class InventoryClickHandler implements MailInventoryHandler {
         String title = event.getView().getTitle();
         ItemStack clicked = event.getCurrentItem();
 
-        String mainTitle = plugin.legacy(config().getString("gui.main.title"));
-        String mainViewingPrefix = plugin.legacy(config().getString("gui.main.title") + " &7(as ");
-        boolean isMainGUI = title.equals(mainTitle) || title.startsWith(mainViewingPrefix);
+        MailGuiInteractionPolicy.ViewType viewType =
+                MailGuiInteractionPolicy.classify(title, configuredTitles());
 
-        if (isMainGUI && event.getClickedInventory() == player.getInventory()) {
+        boolean clickedPlayerInventory = event.getClickedInventory() == player.getInventory();
+        boolean emptySlot = clicked == null || clicked.getType().isAir();
+        if (MailGuiInteractionPolicy.shouldCancelUnroutedClick(viewType, clickedPlayerInventory, emptySlot)) {
             event.setCancelled(true);
             return;
         }
-        if (clicked == null || event.getClickedInventory() == event.getWhoClicked().getInventory()) {
+        if (emptySlot || clickedPlayerInventory) {
             return;
         }
 
-        String sentTitle = plugin.legacy(config().getString("gui.sent-mail.title"));
-        String sentViewingPrefix = plugin.legacy(config().getString("gui.sent-mail.title") + " &7(as ");
-        String commandItemsTitle = plugin.legacy(config().getString("gui.command-items-editor.title", "Command Items"));
-        String commandItemCreatorTitle = plugin.legacy(config().getString("gui.command-item-creator.title", "Create Command Item"));
-
-        if (isMainGUI) {
+        if (viewType == MailGuiInteractionPolicy.ViewType.MAIN) {
             mainGuiActions.handle(event, player, clicked);
-        } else if (title.equals(sentTitle) || title.startsWith(sentViewingPrefix)) {
+        } else if (viewType == MailGuiInteractionPolicy.ViewType.SENT_MAIL_LIST) {
             sentMailActions.handleListClick(event, player, clicked);
-        } else if (title.equals(plugin.legacy(config().getString("gui.sent-mail-view.title")))) {
+        } else if (viewType == MailGuiInteractionPolicy.ViewType.SENT_MAIL_DETAIL) {
             sentMailActions.handleDetailClick(event, player, clicked);
-        } else if (title.equals(plugin.legacy(config().getString("gui.create-mail.title")))) {
+        } else if (viewType == MailGuiInteractionPolicy.ViewType.CREATE_MAIL) {
             mailCreationActions.handle(event);
-        } else if (title.equals(plugin.legacy(config().getString("gui.items.title")))) {
+        } else if (viewType == MailGuiInteractionPolicy.ViewType.ITEMS_EDITOR) {
             itemsGuiActions.handle(event);
-        } else if (title.equals(plugin.legacy(config().getString("gui.mail-view.title")))) {
+        } else if (viewType == MailGuiInteractionPolicy.ViewType.MAIL_VIEW) {
             mailViewActions.handle(event, player, clicked);
-        } else if (title.equals(commandItemsTitle)) {
+        } else if (viewType == MailGuiInteractionPolicy.ViewType.COMMAND_ITEMS_EDITOR) {
             commandItemsActions.handleEditorClick(event, player, clicked);
-        } else if (title.equals(commandItemCreatorTitle)) {
+        } else if (viewType == MailGuiInteractionPolicy.ViewType.COMMAND_ITEM_CREATOR) {
             commandItemsActions.handleCreatorClick(event, player, clicked);
+        }
+    }
+
+    public void handleDrag(InventoryDragEvent event) {
+        if (!(event.getWhoClicked() instanceof Player)) {
+            return;
+        }
+        MailGuiInteractionPolicy.ViewType viewType =
+                MailGuiInteractionPolicy.classify(event.getView().getTitle(), configuredTitles());
+        if (MailGuiInteractionPolicy.shouldCancelTopDrag(
+                viewType,
+                event.getRawSlots(),
+                event.getView().getTopInventory().getSize())) {
+            event.setCancelled(true);
         }
     }
 
     public void handleClose(InventoryCloseEvent event) {
         closeHandler.handle(event);
     }
+
+    private MailGuiInteractionPolicy.Titles configuredTitles() {
+        return new MailGuiInteractionPolicy.Titles(
+                plugin.legacy(config().getString("gui.main.title")),
+                plugin.legacy(config().getString("gui.main.title") + " &7(as "),
+                plugin.legacy(config().getString("gui.sent-mail.title")),
+                plugin.legacy(config().getString("gui.sent-mail.title") + " &7(as "),
+                plugin.legacy(config().getString("gui.sent-mail-view.title")),
+                plugin.legacy(config().getString("gui.create-mail.title")),
+                plugin.legacy(config().getString("gui.items.title")),
+                plugin.legacy(config().getString("gui.mail-view.title")),
+                plugin.legacy(config().getString("gui.command-items-editor.title", "Command Items")),
+                plugin.legacy(config().getString("gui.command-item-creator.title", "Create Command Item"))
+        );
+    }
+
     private FileConfiguration config() {
         return plugin.getConfig();
     }

@@ -72,7 +72,7 @@ public class MailBoxConfigUpdater {
     }
 
     // Config version - tracks configuration schema changes
-    private static final double CURRENT_CONFIG_VERSION = 1.7;
+    private static final double CURRENT_CONFIG_VERSION = 1.8;
 
     /**
      * Creates migrations for different config versions.
@@ -84,7 +84,7 @@ public class MailBoxConfigUpdater {
                     double existingVersion = config.getDouble("version", 0.0);
                     return !config.contains("version")
                             || existingVersion < CURRENT_CONFIG_VERSION
-                            || hasMissingMessages(config);
+                            || hasMissingKeys(config);
                 },
                 this::migrateToCurrentConfigVersion,
                 "Update config schema to version " + CURRENT_CONFIG_VERSION
@@ -120,7 +120,7 @@ public class MailBoxConfigUpdater {
             aliasSection.set("lmb", aliases);
         }
 
-        mergeMessages(config);
+        mergeMissingDefaults(config);
 
         plugin.getLogger().info("Config schema migration to version " + CURRENT_CONFIG_VERSION + " completed.");
     }
@@ -148,27 +148,19 @@ public class MailBoxConfigUpdater {
         }
     }
 
-    private boolean hasMissingMessages(FileConfiguration config) {
+    private boolean hasMissingKeys(FileConfiguration config) {
         if (bundledDefaults == null) {
             return false;
         }
-        ConfigurationSection defaults = bundledDefaults.getConfigurationSection("messages");
-        if (defaults == null) {
-            return false;
-        }
-        ConfigurationSection current = config.getConfigurationSection("messages");
-        if (current == null) {
-            return true;
-        }
-        return hasMissingMessages(current, defaults);
+        return hasMissingKeys(config, bundledDefaults);
     }
 
-    private boolean hasMissingMessages(ConfigurationSection target, ConfigurationSection defaults) {
+    private boolean hasMissingKeys(ConfigurationSection target, ConfigurationSection defaults) {
         for (String key : defaults.getKeys(false)) {
             if (defaults.isConfigurationSection(key)) {
                 ConfigurationSection childDefaults = Objects.requireNonNull(defaults.getConfigurationSection(key));
                 ConfigurationSection childTarget = target.getConfigurationSection(key);
-                if (childTarget == null || hasMissingMessages(childTarget, childDefaults)) {
+                if (childTarget == null || hasMissingKeys(childTarget, childDefaults)) {
                     return true;
                 }
             } else if (!target.isSet(key)) {
@@ -178,19 +170,11 @@ public class MailBoxConfigUpdater {
         return false;
     }
 
-    private void mergeMessages(FileConfiguration config) {
+    private void mergeMissingDefaults(FileConfiguration config) {
         if (bundledDefaults == null) {
             return;
         }
-        ConfigurationSection defaults = bundledDefaults.getConfigurationSection("messages");
-        if (defaults == null) {
-            return;
-        }
-        ConfigurationSection messages = config.getConfigurationSection("messages");
-        if (messages == null) {
-            messages = config.createSection("messages");
-        }
-        mergeSections(messages, defaults);
+        mergeSections(config, bundledDefaults);
     }
 
     private void mergeSections(ConfigurationSection target, ConfigurationSection defaults) {

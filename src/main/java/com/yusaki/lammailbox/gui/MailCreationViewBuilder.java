@@ -8,10 +8,12 @@ import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -29,6 +31,7 @@ final class MailCreationViewBuilder {
     private final GuiItemStyler itemStyler;
     private final GuiNavigationHelper navigationHelper;
     private final CommandItemUiComposer commandItemUi;
+    private final NamespacedKey actionKey;
     private final BiConsumer<Inventory, String> decorationApplier;
     private final Predicate<String> enabledChecker;
 
@@ -36,12 +39,14 @@ final class MailCreationViewBuilder {
                             GuiItemStyler itemStyler,
                             GuiNavigationHelper navigationHelper,
                             CommandItemUiComposer commandItemUi,
+                            NamespacedKey actionKey,
                             BiConsumer<Inventory, String> decorationApplier,
                             Predicate<String> enabledChecker) {
         this.plugin = plugin;
         this.itemStyler = itemStyler;
         this.navigationHelper = navigationHelper;
         this.commandItemUi = commandItemUi;
+        this.actionKey = actionKey;
         this.decorationApplier = decorationApplier;
         this.enabledChecker = enabledChecker;
     }
@@ -83,6 +88,8 @@ final class MailCreationViewBuilder {
                         .map(plugin::legacy)
                         .collect(Collectors.toList()));
                 itemStyler.apply(saveMeta, "gui.items.items.save-button");
+                saveMeta.getPersistentDataContainer().set(actionKey, PersistentDataType.STRING,
+                        ItemEditorInventory.SAVE_ACTION);
                 saveButton.setItemMeta(saveMeta);
             }
             inv.setItem(config().getInt("gui.items.items.save-button.slot"), saveButton);
@@ -176,8 +183,8 @@ final class MailCreationViewBuilder {
                 config().getStringList(path + ".lore");
         List<String> lore = headLore.stream().map(plugin::legacy).collect(Collectors.toList());
         if (session.getReceiver() != null) {
-            lore.add(plugin.getMessage(path + ".current-receiver-format",
-                    plugin.placeholders("receiver", session.getReceiver())));
+            String format = config().getString(path + ".current-receiver-format", "&aReceiver: &f%receiver%");
+            lore.add(plugin.legacy(format.replace("%receiver%", session.getReceiver())));
         }
         headMeta.setLore(lore);
         itemStyler.apply(headMeta, path, false);
@@ -206,7 +213,7 @@ final class MailCreationViewBuilder {
                     .collect(Collectors.toList()));
         }
         paperMeta.setLore(paperLore);
-        itemStyler.apply(paperMeta, path);
+        itemStyler.apply(paperMeta, path, false);
         paper.setItemMeta(paperMeta);
         inv.setItem(config().getInt(path + ".slot"), paper);
     }
@@ -304,7 +311,7 @@ final class MailCreationViewBuilder {
                 .map(plugin::legacy)
                 .collect(Collectors.toList());
         clockMeta.setLore(lore);
-        itemStyler.apply(clockMeta, basePath);
+        itemStyler.apply(clockMeta, basePath, false);
         clock.setItemMeta(clockMeta);
         return clock;
     }

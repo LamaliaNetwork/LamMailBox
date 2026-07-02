@@ -2,11 +2,10 @@ package com.yusaki.lammailbox.gui;
 
 import com.yusaki.lammailbox.LamMailBox;
 import com.yusaki.lammailbox.session.MailCreationSession;
-import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryCloseEvent;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
@@ -20,9 +19,11 @@ import java.util.UUID;
  */
 final class GuiCloseHandler {
     private final LamMailBox plugin;
+    private final NamespacedKey actionKey;
 
     GuiCloseHandler(LamMailBox plugin) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
+        this.actionKey = new NamespacedKey(plugin, "action");
     }
 
     void handle(InventoryCloseEvent event) {
@@ -52,19 +53,7 @@ final class GuiCloseHandler {
             return;
         }
 
-        List<ItemStack> items = new ArrayList<>();
-        int saveSlot = config().getInt("gui.items.items.save-button.slot");
-        int backSlot = config().getInt("gui.items.items.back-button.slot");
-        Inventory inventory = event.getInventory();
-        for (int i = 0; i < inventory.getSize(); i++) {
-            if (i == saveSlot || i == backSlot) {
-                continue;
-            }
-            ItemStack item = inventory.getItem(i);
-            if (item != null && item.getType() != Material.AIR) {
-                items.add(item.clone());
-            }
-        }
+        List<ItemStack> items = ItemEditorInventory.collectMailItems(plugin, event.getInventory(), actionKey);
         session.setItems(items);
         plugin.getFoliaLib().getScheduler().runNextTick(task -> plugin.openCreateMailGUI(player));
     }

@@ -46,7 +46,8 @@ final class MainGuiClickActions {
             return;
         }
 
-        if (isEnabled("gui.main.items.create-mail") &&
+        boolean hasComposePermission = MainMailboxControls.hasComposePermission(player, config());
+        if (MainMailboxControls.shouldRenderCreateButton(config(), hasComposePermission) &&
                 event.getSlot() == config().getInt("gui.main.items.create-mail.slot")) {
             if (isViewingAsOther(player)) {
                 player.sendMessage(plugin.legacy(config().getString("messages.prefix") +
@@ -57,7 +58,7 @@ final class MainGuiClickActions {
             return;
         }
 
-        if (isEnabled("gui.main.items.sent-mail") &&
+        if (MainMailboxControls.shouldRenderSentMailButton(config(), hasComposePermission) &&
                 event.getSlot() == config().getInt("gui.main.items.sent-mail.slot")) {
             plugin.openSentMailGUI(player);
             return;
