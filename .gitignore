@@ -14,3 +14,6 @@ AGENTS.md
 
 # Auto Claude data directory
 .auto-claude/
+
+# Local test server
+/test-server/

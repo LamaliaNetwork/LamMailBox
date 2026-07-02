@@ -132,10 +132,9 @@ final class PaginationBuilder {
         String name = config.getString(path + ".name", defaultName);
         if (name != null) {
             if (type == PaginationButtonType.INDICATOR) {
-                name = plugin.getMessage(path + ".name", plugin.placeholders(
-                        "current", String.valueOf(currentPage),
-                        "total", String.valueOf(totalPages)
-                ));
+                name = plugin.legacy(name
+                        .replace("%current%", String.valueOf(currentPage))
+                        .replace("%total%", String.valueOf(totalPages)));
             } else {
                 name = plugin.legacy(name);
             }

@@ -66,9 +66,10 @@ final class CommandItemUiComposer {
             return item;
         }
 
-        String name = plugin.getMessage(basePath + ".name",
-                plugin.placeholders("count", String.valueOf(session.getCommandItems().size())));
-        meta.setDisplayName(name);
+        String name = plugin.applyPlaceholderVariants(
+                config().getString(basePath + ".name", "&6Command Items"),
+                "count", String.valueOf(session.getCommandItems().size()));
+        meta.setDisplayName(plugin.legacy(name));
 
         List<String> lore = config().getStringList(basePath + ".lore").stream()
                 .map(line -> plugin.applyPlaceholderVariants(line,
