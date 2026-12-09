@@ -1,3 +1,8 @@
+## Version 1.7.5
+
+- Fixed mail with attachments showing "Mark as read" instead of "Claim items".
+- Restored the item stack count on the compose screen.
+
 ## Version 1.7.4
 
 - Fixed the receiver select screen showing "Message not found" after typing a player name.
