@@ -62,7 +62,7 @@ final class MailCreationViewBuilder {
 
         addReceiverHead(inv, viewer, session);
         addMessagePaper(inv, session);
-        addItemsChest(inv, viewer);
+        addItemsChest(inv, viewer, session);
         addSendButton(inv);
         addAdminControls(inv, viewer, session);
 
@@ -218,7 +218,7 @@ final class MailCreationViewBuilder {
         inv.setItem(config().getInt(path + ".slot"), paper);
     }
 
-    private void addItemsChest(Inventory inv, Player viewer) {
+    private void addItemsChest(Inventory inv, Player viewer, MailCreationSession session) {
         String path = "gui.create-mail.items.items-chest";
         if (!enabledChecker.test(path)) {
             return;
@@ -235,12 +235,22 @@ final class MailCreationViewBuilder {
             return;
         }
         chestMeta.setDisplayName(plugin.legacy(config().getString(path + ".name")));
-        chestMeta.setLore(config().getStringList(path + ".lore").stream()
+        chestMeta.setLore(itemsChestLore(config(), session.getItems().size()).stream()
                 .map(plugin::legacy)
                 .collect(Collectors.toList()));
-        itemStyler.apply(chestMeta, path);
+        itemStyler.apply(chestMeta, path, false);
         chest.setItemMeta(chestMeta);
         inv.setItem(chestSlot, chest);
+    }
+
+    static List<String> itemsChestLore(FileConfiguration config, int itemStacks) {
+        String path = "gui.create-mail.items.items-chest";
+        List<String> lore = new ArrayList<>(config.getStringList(path + ".lore"));
+        if (itemStacks > 0) {
+            lore.add(config.getString(path + ".items-count-format", "&aItems: &f%amount%")
+                    .replace("%amount%", String.valueOf(itemStacks)));
+        }
+        return lore;
     }
 
     private void addSendButton(Inventory inv) {
