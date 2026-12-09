@@ -371,32 +371,19 @@ public class ConfigMailGuiFactory implements MailGuiFactory {
         // Add pagination buttons
         addPaginationButtons(inv, mailId, currentPage, totalPages, claimSlot, dismissSlot);
 
-        if (claimSlot != null) {
-            ItemStack claimButton = new ItemStack(Material.valueOf(config().getString("gui.mail-view.items.claim-button.material")));
-            ItemMeta claimMeta = claimButton.getItemMeta();
-            claimMeta.setDisplayName(plugin.legacy(config().getString("gui.mail-view.items.claim-button.name")));
-            claimMeta.setLore(config().getStringList("gui.mail-view.items.claim-button.lore").stream()
+        String buttonPath = MailViewControls.actionButtonPath(config(), totalElements > 0);
+        if (buttonPath != null) {
+            ItemStack button = new ItemStack(Material.valueOf(config().getString(buttonPath + ".material")));
+            ItemMeta buttonMeta = button.getItemMeta();
+            buttonMeta.setDisplayName(plugin.legacy(config().getString(buttonPath + ".name")));
+            buttonMeta.setLore(config().getStringList(buttonPath + ".lore").stream()
                     .map(plugin::legacy)
                     .collect(Collectors.toList()));
-            claimMeta.getPersistentDataContainer().set(mailIdKey,
+            buttonMeta.getPersistentDataContainer().set(mailIdKey,
                     PersistentDataType.STRING, mailId);
-            itemStyler.apply(claimMeta, "gui.mail-view.items.claim-button");
-            claimButton.setItemMeta(claimMeta);
-            inv.setItem(claimSlot, claimButton);
-        }
-
-        if (dismissSlot != null) {
-            ItemStack dismissButton = new ItemStack(Material.valueOf(config().getString("gui.mail-view.items.dismiss-button.material")));
-            ItemMeta dismissMeta = dismissButton.getItemMeta();
-            dismissMeta.setDisplayName(plugin.legacy(config().getString("gui.mail-view.items.dismiss-button.name")));
-            dismissMeta.setLore(config().getStringList("gui.mail-view.items.dismiss-button.lore").stream()
-                    .map(plugin::legacy)
-                    .collect(Collectors.toList()));
-            dismissMeta.getPersistentDataContainer().set(mailIdKey,
-                    PersistentDataType.STRING, mailId);
-            itemStyler.apply(dismissMeta, "gui.mail-view.items.dismiss-button");
-            dismissButton.setItemMeta(dismissMeta);
-            inv.setItem(dismissSlot, dismissButton);
+            itemStyler.apply(buttonMeta, buttonPath);
+            button.setItemMeta(buttonMeta);
+            inv.setItem(buttonPath.equals(MailViewControls.DISMISS_BUTTON) ? dismissSlotConfig : claimSlotConfig, button);
         }
 
         navigationHelper.placeBackButton(inv, "gui.mail-view.items.back-button", "mail-view-back");
