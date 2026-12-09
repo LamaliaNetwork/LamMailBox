@@ -6,7 +6,7 @@
 
     <groupId>com.yusaki</groupId>
     <artifactId>LamMailBox</artifactId>
-    <version>1.7.4${build.number.formatted}</version>
+    <version>1.7.5${build.number.formatted}</version>
     <packaging>jar</packaging>
 
     <name>LamMailBox</name>
