@@ -17,3 +17,6 @@ AGENTS.md
 
 # Local test server
 /test-server/
+
+# Agent worktrees
+.worktrees/
