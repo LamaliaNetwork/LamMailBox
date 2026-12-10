@@ -58,6 +58,19 @@ final class GuiCloseHandler {
         plugin.getFoliaLib().getScheduler().runNextTick(task -> plugin.openCreateMailGUI(player));
     }
 
+    // A disabled plugin gets no close event, so read an open items editor into the draft directly.
+    void collectOpenItemsEditor(Player player) {
+        MailCreationSession session = plugin.getMailSessions().get(player.getUniqueId());
+        if (session == null) {
+            return;
+        }
+        String itemsTitle = plugin.legacy(config().getString("gui.items.title"));
+        if (itemsTitle.equals(player.getOpenInventory().getTitle())) {
+            session.setItems(ItemEditorInventory.collectMailItems(
+                    plugin, player.getOpenInventory().getTopInventory(), actionKey));
+        }
+    }
+
     private void handleCreateMailClose(Player player) {
         MailCreationSession session = plugin.getMailSessions().get(player.getUniqueId());
         if (session == null) {
