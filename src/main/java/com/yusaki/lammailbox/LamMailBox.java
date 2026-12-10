@@ -25,6 +25,8 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.*;
@@ -203,6 +205,9 @@ public class LamMailBox extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (mailSessions != null) {
+            Bukkit.getOnlinePlayers().forEach(this::returnDraftItems);
+        }
         if (mailRepository != null) {
             mailRepository.shutdown();
         }
@@ -335,6 +340,32 @@ public class LamMailBox extends JavaPlugin implements Listener {
         checkPlayerMails(player);
         if (mailingScheduler != null) {
             mailingScheduler.handlePlayerJoin(player);
+        }
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        UUID playerId = player.getUniqueId();
+        returnDraftItems(player);
+        awaitingInput.remove(playerId);
+        inMailCreation.remove(playerId);
+        deleteConfirmations.remove(playerId);
+        viewingAsPlayer.remove(playerId);
+        mailViewPages.remove(playerId);
+        mailboxPages.remove(playerId);
+        sentMailboxPages.remove(playerId);
+    }
+
+    // Attachments of an unsent mail exist only in memory, so hand them back before the session goes away.
+    private void returnDraftItems(Player player) {
+        MailCreationSession session = mailSessions.remove(player.getUniqueId());
+        if (session == null) {
+            return;
+        }
+        for (ItemStack item : session.getItems()) {
+            player.getInventory().addItem(item).values()
+                    .forEach(leftover -> player.getWorld().dropItem(player.getLocation(), leftover));
         }
     }
 
