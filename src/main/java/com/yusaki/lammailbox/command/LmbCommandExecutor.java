@@ -6,6 +6,7 @@ import com.yusaki.lammailbox.mailing.MailingType;
 import com.yusaki.lammailbox.model.CommandItem;
 import com.yusaki.lammailbox.repository.MailRecord;
 import com.yusaki.lammailbox.service.MailDelivery;
+import com.yusaki.lammailbox.service.MailStorageException;
 import com.yusaki.lammailbox.session.MailCreationSession;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -168,6 +169,8 @@ public class LmbCommandExecutor implements CommandExecutor {
             }
         } catch (IllegalArgumentException ex) {
             plugin.sendPrefixedMessage(sender, "messages.incomplete-mail");
+        } catch (MailStorageException ex) {
+            plugin.sendPrefixedMessage(sender, "messages.send-failed");
         }
         return true;
     }

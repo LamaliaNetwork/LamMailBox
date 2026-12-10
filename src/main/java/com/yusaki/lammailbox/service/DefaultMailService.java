@@ -173,8 +173,9 @@ public class DefaultMailService implements MailService {
         data.put("commands", flattenedCommands);
         data.put("command-block", null);
 
-        repository.saveMail(mailId, data);
-        repository.saveMailItems(mailId, items);
+        if (!repository.createMail(mailId, data, items)) {
+            throw new MailStorageException("Could not store mail " + mailId);
+        }
         saveAsync();
 
         return new MailDelivery(mailId, normalizedReceiver, senderName, active);

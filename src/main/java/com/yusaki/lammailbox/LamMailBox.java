@@ -50,6 +50,7 @@ import com.yusaki.lammailbox.service.DefaultMailService;
 import com.yusaki.lammailbox.session.MailCreationController;
 import com.yusaki.lammailbox.service.MailDelivery;
 import com.yusaki.lammailbox.service.MailService;
+import com.yusaki.lammailbox.service.MailStorageException;
 import com.yusaki.lammailbox.session.MailCreationSession;
 import com.yusaki.lammailbox.config.MailBoxConfigUpdater;
 import org.yusaki.lib.YskLib;
@@ -509,6 +510,9 @@ public class LamMailBox extends JavaPlugin implements Listener {
         } catch (IllegalArgumentException ex) {
             sendPrefixedMessage(sender, "messages.incomplete-mail");
             return;
+        } catch (MailStorageException ex) {
+            sendPrefixedMessage(sender, "messages.send-failed");
+            return;
         }
 
         if (delivery.shouldNotifyNow()) {
@@ -862,7 +866,7 @@ public class LamMailBox extends JavaPlugin implements Listener {
                                           StorageSettings.BackendType backendType,
                                           boolean allowImport) {
         if (backendType == StorageSettings.BackendType.SQLITE) {
-            return new SqliteMailRepository(this, settings.sqlitePath());
+            return new SqliteMailRepository(getLogger(), settings.sqlitePath());
         }
         return new YamlMailRepository(this);
     }

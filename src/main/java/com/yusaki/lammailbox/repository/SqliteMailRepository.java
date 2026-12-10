@@ -3,7 +3,6 @@ package com.yusaki.lammailbox.repository;
 
 import com.yusaki.lammailbox.util.ItemSerialization;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.java.JavaPlugin;
 import org.sqlite.SQLiteDataSource;
 
 import java.nio.file.Path;
@@ -20,17 +19,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.logging.Logger;
 
 /**
  * SQLite-backed mail repository for high-volume servers.
  */
 public class SqliteMailRepository implements MailRepository {
     private static final Map<String, String> COLUMN_MAPPING = createColumnMapping();
-    private final JavaPlugin plugin;
+    private final Logger logger;
     private final SQLiteDataSource dataSource;
 
-    public SqliteMailRepository(JavaPlugin plugin, Path databasePath) {
-        this.plugin = plugin;
+    public SqliteMailRepository(Logger logger, Path databasePath) {
+        this.logger = logger;
         this.dataSource = createDataSource(databasePath);
         initialize();
     }
@@ -93,7 +93,7 @@ public class SqliteMailRepository implements MailRepository {
                     "FOREIGN KEY (mail_id) REFERENCES mail(mail_id) ON DELETE CASCADE" +
                     ")");
         } catch (SQLException e) {
-            plugin.getLogger().severe("Failed to initialize SQLite database: " + e.getMessage());
+            logger.severe("Failed to initialize SQLite database: " + e.getMessage());
         }
 
 
@@ -114,7 +114,7 @@ public class SqliteMailRepository implements MailRepository {
         try (Connection connection = getConnection()) {
             return loadMail(connection, mailId);
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to load mail " + mailId + ": " + e.getMessage());
+            logger.warning("Failed to load mail " + mailId + ": " + e.getMessage());
             return Collections.emptyMap();
         }
     }
@@ -158,51 +158,75 @@ public class SqliteMailRepository implements MailRepository {
             boolean previousAutoCommit = connection.getAutoCommit();
             try {
                 connection.setAutoCommit(false);
-                ensureMailRow(connection, mailId);
-
-                List<String> columns = new ArrayList<>();
-                List<Object> values = new ArrayList<>();
-
-                for (Map.Entry<String, Object> entry : data.entrySet()) {
-                    String key = entry.getKey();
-                    Object value = entry.getValue();
-                    switch (key) {
-                        case "claimed-players":
-                            replaceClaimedPlayers(connection, mailId, asStringList(value));
-                            break;
-                        case "commands":
-                            replaceCommands(connection, mailId, asStringList(value));
-                            break;
-                        case "command-items":
-                            replaceCommandItems(connection, mailId, asCommandItemMapList(value));
-                            break;
-                        default:
-                            String column = toColumnName(key);
-                            if (column != null) {
-                                columns.add(column);
-                                values.add(value);
-                            }
-                            break;
-                    }
-                }
-
-                if (!columns.isEmpty()) {
-                    updateColumns(connection, mailId, columns, values);
-                }
+                writeMail(connection, mailId, data);
 
                 connection.commit();
             } catch (SQLException e) {
                 try {
                     connection.rollback();
                 } catch (SQLException rollback) {
-                    plugin.getLogger().warning("Failed to rollback SQLite transaction: " + rollback.getMessage());
+                    logger.warning("Failed to rollback SQLite transaction: " + rollback.getMessage());
                 }
                 throw e;
             } finally {
                 connection.setAutoCommit(previousAutoCommit);
             }
         } catch (SQLException e) {
-            plugin.getLogger().severe("Failed to save mail " + mailId + ": " + e.getMessage());
+            logger.severe("Failed to save mail " + mailId + ": " + e.getMessage());
+        }
+    }
+
+    @Override
+    public boolean createMail(String mailId, Map<String, Object> data, List<ItemStack> items) {
+        List<String> serialized = ItemSerialization.serializeItems(items);
+        try (Connection connection = getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                writeMail(connection, mailId, data);
+                writeItems(connection, mailId, serialized);
+                connection.commit();
+                return true;
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            logger.severe("Failed to create mail " + mailId + ": " + e.getMessage());
+            return false;
+        }
+    }
+
+    private void writeMail(Connection connection, String mailId, Map<String, Object> data) throws SQLException {
+        ensureMailRow(connection, mailId);
+
+        List<String> columns = new ArrayList<>();
+        List<Object> values = new ArrayList<>();
+
+        for (Map.Entry<String, Object> entry : data.entrySet()) {
+            String key = entry.getKey();
+            Object value = entry.getValue();
+            switch (key) {
+                case "claimed-players":
+                    replaceClaimedPlayers(connection, mailId, asStringList(value));
+                    break;
+                case "commands":
+                    replaceCommands(connection, mailId, asStringList(value));
+                    break;
+                case "command-items":
+                    replaceCommandItems(connection, mailId, asCommandItemMapList(value));
+                    break;
+                default:
+                    String column = toColumnName(key);
+                    if (column != null) {
+                        columns.add(column);
+                        values.add(value);
+                    }
+                    break;
+            }
+        }
+
+        if (!columns.isEmpty()) {
+            updateColumns(connection, mailId, columns, values);
         }
     }
 
@@ -404,7 +428,7 @@ public class SqliteMailRepository implements MailRepository {
             statement.setString(1, mailId);
             statement.executeUpdate();
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to delete mail " + mailId + ": " + e.getMessage());
+            logger.warning("Failed to delete mail " + mailId + ": " + e.getMessage());
         }
     }
 
@@ -420,7 +444,7 @@ public class SqliteMailRepository implements MailRepository {
             }
             return ids;
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to list mail ids: " + e.getMessage());
+            logger.warning("Failed to list mail ids: " + e.getMessage());
             return Collections.emptyList();
         }
     }
@@ -439,7 +463,7 @@ public class SqliteMailRepository implements MailRepository {
                 return ids;
             }
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to list mail ids for sender " + sender + ": " + e.getMessage());
+            logger.warning("Failed to list mail ids for sender " + sender + ": " + e.getMessage());
             return Collections.emptyList();
         }
     }
@@ -461,7 +485,7 @@ public class SqliteMailRepository implements MailRepository {
                 });
             }
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to list active mails for " + playerName + ": " + e.getMessage());
+            logger.warning("Failed to list active mails for " + playerName + ": " + e.getMessage());
         }
         return ids;
     }
@@ -484,37 +508,41 @@ public class SqliteMailRepository implements MailRepository {
             boolean previousAutoCommit = connection.getAutoCommit();
             try {
                 connection.setAutoCommit(false);
-                try (PreparedStatement delete = connection.prepareStatement("DELETE FROM mail_items WHERE mail_id = ?")) {
-                    delete.setString(1, mailId);
-                    delete.executeUpdate();
-                }
-
-                if (!serialized.isEmpty()) {
-                    try (PreparedStatement insert = connection.prepareStatement(
-                            "INSERT INTO mail_items (mail_id, ordinal, item) VALUES (?, ?, ?)")) {
-                        for (int i = 0; i < serialized.size(); i++) {
-                            insert.setString(1, mailId);
-                            insert.setInt(2, i);
-                            insert.setString(3, serialized.get(i));
-                            insert.addBatch();
-                        }
-                        insert.executeBatch();
-                    }
-                }
+                writeItems(connection, mailId, serialized);
 
                 connection.commit();
             } catch (SQLException e) {
                 try {
                     connection.rollback();
                 } catch (SQLException rollback) {
-                    plugin.getLogger().warning("Failed to rollback SQLite transaction: " + rollback.getMessage());
+                    logger.warning("Failed to rollback SQLite transaction: " + rollback.getMessage());
                 }
                 throw e;
             } finally {
                 connection.setAutoCommit(previousAutoCommit);
             }
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to save items for mail " + mailId + ": " + e.getMessage());
+            logger.warning("Failed to save items for mail " + mailId + ": " + e.getMessage());
+        }
+    }
+
+    private void writeItems(Connection connection, String mailId, List<String> serialized) throws SQLException {
+        try (PreparedStatement delete = connection.prepareStatement("DELETE FROM mail_items WHERE mail_id = ?")) {
+            delete.setString(1, mailId);
+            delete.executeUpdate();
+        }
+
+        if (!serialized.isEmpty()) {
+            try (PreparedStatement insert = connection.prepareStatement(
+                    "INSERT INTO mail_items (mail_id, ordinal, item) VALUES (?, ?, ?)")) {
+                for (int i = 0; i < serialized.size(); i++) {
+                    insert.setString(1, mailId);
+                    insert.setInt(2, i);
+                    insert.setString(3, serialized.get(i));
+                    insert.addBatch();
+                }
+                insert.executeBatch();
+            }
         }
     }
 
@@ -535,7 +563,7 @@ public class SqliteMailRepository implements MailRepository {
                 }
             }
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to load items for mail " + mailId + ": " + e.getMessage());
+            logger.warning("Failed to load items for mail " + mailId + ": " + e.getMessage());
         }
         return items;
     }
@@ -664,7 +692,7 @@ public class SqliteMailRepository implements MailRepository {
                 statement.executeUpdate("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition);
             }
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to add column " + column + " to table " + table + ": " + e.getMessage());
+            logger.warning("Failed to add column " + column + " to table " + table + ": " + e.getMessage());
         }
     }
 
