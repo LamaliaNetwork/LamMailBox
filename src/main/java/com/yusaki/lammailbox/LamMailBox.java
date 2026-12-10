@@ -862,7 +862,7 @@ public class LamMailBox extends JavaPlugin implements Listener {
                                           StorageSettings.BackendType backendType,
                                           boolean allowImport) {
         if (backendType == StorageSettings.BackendType.SQLITE) {
-            return new SqliteMailRepository(this, settings.sqlitePath());
+            return new SqliteMailRepository(getLogger(), settings.sqlitePath());
         }
         return new YamlMailRepository(this);
     }

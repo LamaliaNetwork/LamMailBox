@@ -3,7 +3,6 @@ package com.yusaki.lammailbox.repository;
 
 import com.yusaki.lammailbox.util.ItemSerialization;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.java.JavaPlugin;
 import org.sqlite.SQLiteDataSource;
 
 import java.nio.file.Path;
@@ -20,17 +19,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.logging.Logger;
 
 /**
  * SQLite-backed mail repository for high-volume servers.
  */
 public class SqliteMailRepository implements MailRepository {
     private static final Map<String, String> COLUMN_MAPPING = createColumnMapping();
-    private final JavaPlugin plugin;
+    private final Logger logger;
     private final SQLiteDataSource dataSource;
 
-    public SqliteMailRepository(JavaPlugin plugin, Path databasePath) {
-        this.plugin = plugin;
+    public SqliteMailRepository(Logger logger, Path databasePath) {
+        this.logger = logger;
         this.dataSource = createDataSource(databasePath);
         initialize();
     }
@@ -93,7 +93,7 @@ public class SqliteMailRepository implements MailRepository {
                     "FOREIGN KEY (mail_id) REFERENCES mail(mail_id) ON DELETE CASCADE" +
                     ")");
         } catch (SQLException e) {
-            plugin.getLogger().severe("Failed to initialize SQLite database: " + e.getMessage());
+            logger.severe("Failed to initialize SQLite database: " + e.getMessage());
         }
 
 
@@ -114,7 +114,7 @@ public class SqliteMailRepository implements MailRepository {
         try (Connection connection = getConnection()) {
             return loadMail(connection, mailId);
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to load mail " + mailId + ": " + e.getMessage());
+            logger.warning("Failed to load mail " + mailId + ": " + e.getMessage());
             return Collections.emptyMap();
         }
     }
@@ -195,14 +195,14 @@ public class SqliteMailRepository implements MailRepository {
                 try {
                     connection.rollback();
                 } catch (SQLException rollback) {
-                    plugin.getLogger().warning("Failed to rollback SQLite transaction: " + rollback.getMessage());
+                    logger.warning("Failed to rollback SQLite transaction: " + rollback.getMessage());
                 }
                 throw e;
             } finally {
                 connection.setAutoCommit(previousAutoCommit);
             }
         } catch (SQLException e) {
-            plugin.getLogger().severe("Failed to save mail " + mailId + ": " + e.getMessage());
+            logger.severe("Failed to save mail " + mailId + ": " + e.getMessage());
         }
     }
 
@@ -404,7 +404,7 @@ public class SqliteMailRepository implements MailRepository {
             statement.setString(1, mailId);
             statement.executeUpdate();
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to delete mail " + mailId + ": " + e.getMessage());
+            logger.warning("Failed to delete mail " + mailId + ": " + e.getMessage());
         }
     }
 
@@ -420,7 +420,7 @@ public class SqliteMailRepository implements MailRepository {
             }
             return ids;
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to list mail ids: " + e.getMessage());
+            logger.warning("Failed to list mail ids: " + e.getMessage());
             return Collections.emptyList();
         }
     }
@@ -439,7 +439,7 @@ public class SqliteMailRepository implements MailRepository {
                 return ids;
             }
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to list mail ids for sender " + sender + ": " + e.getMessage());
+            logger.warning("Failed to list mail ids for sender " + sender + ": " + e.getMessage());
             return Collections.emptyList();
         }
     }
@@ -461,7 +461,7 @@ public class SqliteMailRepository implements MailRepository {
                 });
             }
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to list active mails for " + playerName + ": " + e.getMessage());
+            logger.warning("Failed to list active mails for " + playerName + ": " + e.getMessage());
         }
         return ids;
     }
@@ -507,14 +507,14 @@ public class SqliteMailRepository implements MailRepository {
                 try {
                     connection.rollback();
                 } catch (SQLException rollback) {
-                    plugin.getLogger().warning("Failed to rollback SQLite transaction: " + rollback.getMessage());
+                    logger.warning("Failed to rollback SQLite transaction: " + rollback.getMessage());
                 }
                 throw e;
             } finally {
                 connection.setAutoCommit(previousAutoCommit);
             }
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to save items for mail " + mailId + ": " + e.getMessage());
+            logger.warning("Failed to save items for mail " + mailId + ": " + e.getMessage());
         }
     }
 
@@ -535,7 +535,7 @@ public class SqliteMailRepository implements MailRepository {
                 }
             }
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to load items for mail " + mailId + ": " + e.getMessage());
+            logger.warning("Failed to load items for mail " + mailId + ": " + e.getMessage());
         }
         return items;
     }
@@ -664,7 +664,7 @@ public class SqliteMailRepository implements MailRepository {
                 statement.executeUpdate("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition);
             }
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to add column " + column + " to table " + table + ": " + e.getMessage());
+            logger.warning("Failed to add column " + column + " to table " + table + ": " + e.getMessage());
         }
     }
 
