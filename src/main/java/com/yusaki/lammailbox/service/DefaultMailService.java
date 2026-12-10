@@ -6,22 +6,29 @@ import com.yusaki.lammailbox.repository.MailRepository;
 import com.yusaki.lammailbox.session.MailCreationSession;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.*;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class DefaultMailService implements MailService {
-    private final JavaPlugin plugin;
+    private final Supplier<FileConfiguration> config;
     private final MailRepository repository;
-    private final FoliaLib foliaLib;
+    private final Consumer<Runnable> asyncRunner;
 
     public DefaultMailService(JavaPlugin plugin, MailRepository repository, FoliaLib foliaLib) {
-        this.plugin = plugin;
+        this(plugin::getConfig, repository, task -> foliaLib.getScheduler().runAsync(ignored -> task.run()));
+    }
+
+    DefaultMailService(Supplier<FileConfiguration> config, MailRepository repository, Consumer<Runnable> asyncRunner) {
+        this.config = config;
         this.repository = repository;
-        this.foliaLib = foliaLib;
+        this.asyncRunner = asyncRunner;
     }
 
     @Override
@@ -111,10 +118,10 @@ public class DefaultMailService implements MailService {
             String receiver = (String) mail.get("receiver");
             String sender = (String) mail.get("sender");
 
-            repository.saveMail(mailId, Map.of(
-                    "schedule-date", null,
-                    "active", true
-            ));
+            Map<String, Object> activation = new HashMap<>();
+            activation.put("schedule-date", null);
+            activation.put("active", true);
+            repository.saveMail(mailId, activation);
             deliveries.add(new MailDelivery(mailId, receiver, sender, true));
         }
         if (!deliveries.isEmpty()) {
@@ -223,11 +230,11 @@ public class DefaultMailService implements MailService {
     }
 
     private void saveAsync() {
-        foliaLib.getScheduler().runAsync(task -> repository.save());
+        asyncRunner.accept(repository::save);
     }
 
-    private org.bukkit.configuration.file.FileConfiguration config() {
-        return plugin.getConfig();
+    private FileConfiguration config() {
+        return config.get();
     }
 
     private int getDefaultExpireDays() {
