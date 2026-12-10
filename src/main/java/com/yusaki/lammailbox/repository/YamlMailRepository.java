@@ -107,7 +107,7 @@ public class YamlMailRepository implements MailRepository {
         try {
             serialized = ItemSerialization.serializeItems(items);
         } catch (IOException e) {
-            plugin.getLogger().severe("Failed to serialize items for mail " + mailId + ": " + e.getMessage());
+            logger.severe("Failed to serialize items for mail " + mailId + ": " + e.getMessage());
             return;
         }
         database.set("mails." + mailId + ".items", serialized);
@@ -119,7 +119,7 @@ public class YamlMailRepository implements MailRepository {
         try {
             serialized = ItemSerialization.serializeItems(items);
         } catch (IOException e) {
-            plugin.getLogger().severe("Failed to serialize items for mail " + mailId + ": " + e.getMessage());
+            logger.severe("Failed to serialize items for mail " + mailId + ": " + e.getMessage());
             return false;
         }
         saveMail(mailId, data);
