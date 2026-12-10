@@ -43,16 +43,22 @@ public class YamlMailRepository implements MailRepository {
     }
 
     @Override
-    public void saveMail(String mailId, Map<String, Object> data) {
+    public boolean saveMail(String mailId, Map<String, Object> data) {
         String base = "mails." + mailId + ".";
         for (Map.Entry<String, Object> entry : data.entrySet()) {
             database.set(base + entry.getKey(), entry.getValue());
         }
+        return true;
     }
 
     @Override
-    public void deleteMail(String mailId) {
-        database.set("mails." + mailId, null);
+    public boolean deleteMail(String mailId) {
+        String path = "mails." + mailId;
+        if (!database.contains(path)) {
+            return false;
+        }
+        database.set(path, null);
+        return true;
     }
 
     @Override
@@ -97,14 +103,27 @@ public class YamlMailRepository implements MailRepository {
 
     @Override
     public void saveMailItems(String mailId, List<ItemStack> items) {
-        List<String> serialized = ItemSerialization.serializeItems(items);
+        List<String> serialized;
+        try {
+            serialized = ItemSerialization.serializeItems(items);
+        } catch (IOException e) {
+            plugin.getLogger().severe("Failed to serialize items for mail " + mailId + ": " + e.getMessage());
+            return;
+        }
         database.set("mails." + mailId + ".items", serialized);
     }
 
     @Override
     public boolean createMail(String mailId, Map<String, Object> data, List<ItemStack> items) {
+        List<String> serialized;
+        try {
+            serialized = ItemSerialization.serializeItems(items);
+        } catch (IOException e) {
+            plugin.getLogger().severe("Failed to serialize items for mail " + mailId + ": " + e.getMessage());
+            return false;
+        }
         saveMail(mailId, data);
-        saveMailItems(mailId, items);
+        database.set("mails." + mailId + ".items", serialized);
         return true;
     }
 

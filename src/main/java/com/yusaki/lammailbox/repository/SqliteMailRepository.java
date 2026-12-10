@@ -5,6 +5,7 @@ import com.yusaki.lammailbox.util.ItemSerialization;
 import org.bukkit.inventory.ItemStack;
 import org.sqlite.SQLiteDataSource;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -149,9 +150,9 @@ public class SqliteMailRepository implements MailRepository {
     }
 
     @Override
-    public void saveMail(String mailId, Map<String, Object> data) {
+    public boolean saveMail(String mailId, Map<String, Object> data) {
         if (data == null || data.isEmpty()) {
-            return;
+            return true;
         }
 
         try (Connection connection = getConnection()) {
@@ -161,6 +162,7 @@ public class SqliteMailRepository implements MailRepository {
                 writeMail(connection, mailId, data);
 
                 connection.commit();
+                return true;
             } catch (SQLException e) {
                 try {
                     connection.rollback();
@@ -173,12 +175,19 @@ public class SqliteMailRepository implements MailRepository {
             }
         } catch (SQLException e) {
             logger.severe("Failed to save mail " + mailId + ": " + e.getMessage());
+            return false;
         }
     }
 
     @Override
     public boolean createMail(String mailId, Map<String, Object> data, List<ItemStack> items) {
-        List<String> serialized = ItemSerialization.serializeItems(items);
+        List<String> serialized;
+        try {
+            serialized = ItemSerialization.serializeItems(items);
+        } catch (IOException e) {
+            logger.severe("Failed to serialize items for mail " + mailId + ": " + e.getMessage());
+            return false;
+        }
         try (Connection connection = getConnection()) {
             connection.setAutoCommit(false);
             try {
@@ -422,13 +431,14 @@ public class SqliteMailRepository implements MailRepository {
     }
 
     @Override
-    public void deleteMail(String mailId) {
+    public boolean deleteMail(String mailId) {
         try (Connection connection = getConnection();
              PreparedStatement statement = connection.prepareStatement("DELETE FROM mail WHERE mail_id = ?")) {
             statement.setString(1, mailId);
-            statement.executeUpdate();
+            return statement.executeUpdate() > 0;
         } catch (SQLException e) {
             logger.warning("Failed to delete mail " + mailId + ": " + e.getMessage());
+            return false;
         }
     }
 
@@ -503,7 +513,13 @@ public class SqliteMailRepository implements MailRepository {
 
     @Override
     public void saveMailItems(String mailId, List<ItemStack> items) {
-        List<String> serialized = ItemSerialization.serializeItems(items);
+        List<String> serialized;
+        try {
+            serialized = ItemSerialization.serializeItems(items);
+        } catch (IOException e) {
+            logger.warning("Failed to serialize items for mail " + mailId + ": " + e.getMessage());
+            return;
+        }
         try (Connection connection = getConnection()) {
             boolean previousAutoCommit = connection.getAutoCommit();
             try {

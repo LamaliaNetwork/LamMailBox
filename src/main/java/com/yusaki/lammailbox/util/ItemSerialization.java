@@ -16,15 +16,12 @@ public final class ItemSerialization {
     private ItemSerialization() {
     }
 
-    public static String serializeItem(ItemStack item) {
+    public static String serializeItem(ItemStack item) throws IOException {
         try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
              BukkitObjectOutputStream dataOutput = new BukkitObjectOutputStream(outputStream)) {
             dataOutput.writeObject(item);
             dataOutput.flush();
             return Base64.getEncoder().encodeToString(outputStream.toByteArray());
-        } catch (IOException e) {
-            Bukkit.getLogger().severe("Error serializing item: " + e.getMessage());
-            return "";
         }
     }
 
@@ -38,7 +35,7 @@ public final class ItemSerialization {
         }
     }
 
-    public static List<String> serializeItems(List<ItemStack> items) {
+    public static List<String> serializeItems(List<ItemStack> items) throws IOException {
         List<String> serialized = new ArrayList<>();
         for (ItemStack item : items) {
             serialized.add(serializeItem(item));

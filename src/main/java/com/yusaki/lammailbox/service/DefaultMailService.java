@@ -49,7 +49,9 @@ public class DefaultMailService implements MailService {
 
     @Override
     public boolean deleteMail(String mailId) {
-        repository.deleteMail(mailId);
+        if (!repository.deleteMail(mailId)) {
+            return false;
+        }
         saveAsync();
         return true;
     }
@@ -63,19 +65,23 @@ public class DefaultMailService implements MailService {
             return false;
         }
 
+        boolean updated;
         if (mail.receiver().equalsIgnoreCase("all")) {
             List<String> claimed = new ArrayList<>(mail.claimedPlayers());
             claimed.add(name);
-            repository.saveMail(mailId, Map.of("claimed-players", claimed));
+            updated = repository.saveMail(mailId, Map.of("claimed-players", claimed));
         } else {
             List<String> remaining = mail.getReceiverList().stream()
                     .filter(receiver -> !receiver.equalsIgnoreCase(name))
                     .collect(Collectors.toList());
             if (remaining.isEmpty()) {
-                repository.deleteMail(mailId);
+                updated = repository.deleteMail(mailId);
             } else {
-                repository.saveMail(mailId, Map.of("receiver", String.join(";", remaining)));
+                updated = repository.saveMail(mailId, Map.of("receiver", String.join(";", remaining)));
             }
+        }
+        if (!updated) {
+            return false;
         }
         saveAsync();
         return true;
@@ -97,8 +103,9 @@ public class DefaultMailService implements MailService {
             Map<String, Object> activation = new HashMap<>();
             activation.put("schedule-date", null);
             activation.put("active", true);
-            repository.saveMail(mailId, activation);
-            deliveries.add(new MailDelivery(mailId, receiver, sender, true));
+            if (repository.saveMail(mailId, activation)) {
+                deliveries.add(new MailDelivery(mailId, receiver, sender, true));
+            }
         }
         if (!deliveries.isEmpty()) {
             saveAsync();
@@ -113,8 +120,7 @@ public class DefaultMailService implements MailService {
         for (String mailId : repository.listMailIds()) {
             Map<String, Object> mail = repository.loadMail(mailId);
             Long expireDate = getLong(mail.get("expire-date"));
-            if (expireDate != null && expireDate <= now) {
-                repository.deleteMail(mailId);
+            if (expireDate != null && expireDate <= now && repository.deleteMail(mailId)) {
                 removed++;
             }
         }
