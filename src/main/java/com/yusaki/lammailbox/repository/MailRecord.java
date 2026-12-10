@@ -161,6 +161,9 @@ public final class MailRecord {
         if (!active || receiver == null || receiver.isEmpty()) {
             return false;
         }
+        if (expireDate != null && expireDate <= System.currentTimeMillis()) {
+            return false;
+        }
         String lowerTarget = playerName.toLowerCase(Locale.ROOT);
         if (receiver.equalsIgnoreCase("all")) {
             return claimedPlayers.stream().noneMatch(name -> name.equalsIgnoreCase(playerName));

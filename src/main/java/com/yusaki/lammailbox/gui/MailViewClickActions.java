@@ -139,8 +139,18 @@ final class MailViewClickActions {
                         plugin.placeholders("amount", String.valueOf(items.size())));
                 return;
             }
+        }
 
-            items.forEach(item -> player.getInventory().addItem(item));
+        if (!plugin.getMailService().claimMail(player, mailId)) {
+            player.sendMessage(plugin.legacy(config().getString("messages.prefix") +
+                    config().getString("messages.mail-no-access")));
+            navigateBackToMailbox(player);
+            return;
+        }
+
+        for (ItemStack item : items) {
+            player.getInventory().addItem(item).values()
+                    .forEach(leftover -> player.getWorld().dropItem(player.getLocation(), leftover));
         }
 
         if (!commandItems.isEmpty()) {
@@ -154,7 +164,6 @@ final class MailViewClickActions {
                     })));
         }
 
-        plugin.getMailService().claimMail(player, mailId);
         player.closeInventory();
         plugin.openMainGUI(player);
         String messageKey = hasRewards ? "messages.items-claimed" : "messages.no-items-in-mail";

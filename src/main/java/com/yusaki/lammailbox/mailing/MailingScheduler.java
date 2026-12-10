@@ -11,6 +11,7 @@ import com.yusaki.lammailbox.LamMailBox;
 import com.yusaki.lammailbox.mailing.status.MailingStatusRepository;
 import com.yusaki.lammailbox.service.MailDelivery;
 import com.yusaki.lammailbox.service.MailService;
+import com.yusaki.lammailbox.service.MailStorageException;
 import com.yusaki.lammailbox.session.MailCreationSession;
 import com.yusaki.lammailbox.model.CommandItem;
 import org.bukkit.Bukkit;
@@ -243,7 +244,7 @@ public final class MailingScheduler {
                 plugin.getMailRepository().saveMail(delivery.getMailId(), java.util.Map.of("sender", definition.sender()));
             }
             return java.util.Optional.of(delivery);
-        } catch (IllegalArgumentException ex) {
+        } catch (IllegalArgumentException | MailStorageException ex) {
             plugin.getLogger().warning("Failed to send mailing " + definition.id() + ": " + ex.getMessage());
             return java.util.Optional.empty();
         }

@@ -124,6 +124,13 @@ public class YamlMailRepository implements MailRepository {
     }
 
     @Override
+    public boolean createMail(String mailId, Map<String, Object> data, List<ItemStack> items) {
+        saveMail(mailId, data);
+        saveMailItems(mailId, items);
+        return true;
+    }
+
+    @Override
     public List<ItemStack> loadMailItems(String mailId) {
         List<String> serialized = database.getStringList("mails." + mailId + ".items");
         return ItemSerialization.deserializeItems(serialized);
