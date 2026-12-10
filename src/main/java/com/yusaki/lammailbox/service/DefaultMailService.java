@@ -118,10 +118,10 @@ public class DefaultMailService implements MailService {
             String receiver = (String) mail.get("receiver");
             String sender = (String) mail.get("sender");
 
-            repository.saveMail(mailId, Map.of(
-                    "schedule-date", null,
-                    "active", true
-            ));
+            Map<String, Object> activation = new HashMap<>();
+            activation.put("schedule-date", null);
+            activation.put("active", true);
+            repository.saveMail(mailId, activation);
             deliveries.add(new MailDelivery(mailId, receiver, sender, true));
         }
         if (!deliveries.isEmpty()) {
