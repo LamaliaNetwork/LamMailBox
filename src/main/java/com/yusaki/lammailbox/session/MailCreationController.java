@@ -262,14 +262,22 @@ public class MailCreationController {
         if (player == null) {
             return;
         }
-        plugin.getFoliaLib().getScheduler().runNextTick(task -> plugin.openCreateMailGUI(player));
+        plugin.getFoliaLib().getScheduler().runNextTick(task -> {
+            if (player.isOnline()) {
+                plugin.openCreateMailGUI(player);
+            }
+        });
     }
 
     public void reopenCommandItemCreatorAsync(Player player) {
         if (player == null) {
             return;
         }
-        plugin.getFoliaLib().getScheduler().runNextTick(task -> plugin.openCommandItemCreator(player));
+        plugin.getFoliaLib().getScheduler().runNextTick(task -> {
+            if (player.isOnline()) {
+                plugin.openCommandItemCreator(player);
+            }
+        });
     }
 
     private FileConfiguration config() {

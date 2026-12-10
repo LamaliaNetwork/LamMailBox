@@ -39,7 +39,11 @@ final class ItemsGuiClickActions {
                 event.setCancelled(true);
                 Player player = (Player) event.getWhoClicked();
                 player.closeInventory();
-                plugin.getFoliaLib().getScheduler().runNextTick(task -> plugin.openCreateMailGUI(player));
+                plugin.getFoliaLib().getScheduler().runNextTick(task -> {
+                    if (player.isOnline()) {
+                        plugin.openCreateMailGUI(player);
+                    }
+                });
                 return;
             }
             if (ItemEditorInventory.SAVE_ACTION.equals(action)) {

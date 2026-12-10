@@ -517,7 +517,9 @@ public class LamMailBox extends JavaPlugin implements Listener {
                 awaitingInput.remove(player.getUniqueId());
 
                 foliaLib.getScheduler().runNextTick((Task) -> {
-                    openCreateMailGUI(player);
+                    if (player.isOnline()) {
+                        openCreateMailGUI(player);
+                    }
                 });
             }
             // Clear delete confirmations on any interaction
