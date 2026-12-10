@@ -107,6 +107,10 @@ public class InventoryClickHandler implements MailInventoryHandler {
         closeHandler.handle(event);
     }
 
+    public void collectOpenItemsEditor(Player player) {
+        closeHandler.collectOpenItemsEditor(player);
+    }
+
     private MailGuiInteractionPolicy.Titles configuredTitles() {
         return new MailGuiInteractionPolicy.Titles(
                 plugin.legacy(config().getString("gui.main.title")),

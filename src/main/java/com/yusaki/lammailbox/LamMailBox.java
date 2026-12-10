@@ -206,7 +206,10 @@ public class LamMailBox extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         if (mailSessions != null) {
-            Bukkit.getOnlinePlayers().forEach(this::returnDraftItems);
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                inventoryClickHandler.collectOpenItemsEditor(player);
+                returnDraftItems(player);
+            }
         }
         if (mailRepository != null) {
             mailRepository.shutdown();
