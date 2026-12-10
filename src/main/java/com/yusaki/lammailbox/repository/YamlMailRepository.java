@@ -10,20 +10,25 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 public class YamlMailRepository implements MailRepository {
-    private final JavaPlugin plugin;
+    private final Logger logger;
     private final File databaseFile;
     private final FileConfiguration database;
 
     public YamlMailRepository(JavaPlugin plugin) {
-        this.plugin = plugin;
-        this.databaseFile = ensureDatabaseFile(plugin);
+        this(plugin.getLogger(), ensureDatabaseFile(plugin));
+    }
+
+    YamlMailRepository(Logger logger, File databaseFile) {
+        this.logger = logger;
+        this.databaseFile = databaseFile;
         this.database = YamlConfiguration.loadConfiguration(databaseFile);
     }
 
-    private File ensureDatabaseFile(JavaPlugin plugin) {
+    private static File ensureDatabaseFile(JavaPlugin plugin) {
         File file = new File(plugin.getDataFolder(), "database.yml");
         if (!file.exists()) {
             plugin.saveResource("database.yml", false);
@@ -113,7 +118,7 @@ public class YamlMailRepository implements MailRepository {
         try {
             database.save(databaseFile);
         } catch (IOException e) {
-            plugin.getLogger().severe("Could not save database: " + e.getMessage());
+            logger.severe("Could not save database: " + e.getMessage());
         }
     }
 
