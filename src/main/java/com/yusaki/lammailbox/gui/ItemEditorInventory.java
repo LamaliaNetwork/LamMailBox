@@ -37,6 +37,10 @@ final class ItemEditorInventory {
         return items;
     }
 
+    static void placeDraftItems(FileConfiguration config, Inventory inventory, List<ItemStack> items) {
+        items.forEach(item -> inventory.addItem(item.clone()));
+    }
+
     static boolean shouldCollectSlot(FileConfiguration config, int inventorySize, int slot, String action) {
         if (isEditorControlAction(action)) {
             return false;

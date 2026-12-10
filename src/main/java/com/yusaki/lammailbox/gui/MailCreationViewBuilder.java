@@ -76,7 +76,7 @@ final class MailCreationViewBuilder {
 
         MailCreationSession session = plugin.getMailSessions().get(viewer.getUniqueId());
         if (session != null) {
-            session.getItems().forEach(item -> inv.addItem(item.clone()));
+            ItemEditorInventory.placeDraftItems(config(), inv, session.getItems());
         }
 
         if (enabledChecker.test("gui.items.items.save-button")) {
