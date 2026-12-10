@@ -6,6 +6,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
@@ -59,6 +60,7 @@ final class GuiCloseHandler {
     }
 
     // A disabled plugin gets no close event, so read an open items editor into the draft directly.
+    // Empty it too: after a plugin reload the window stays open and its items could be taken again.
     void collectOpenItemsEditor(Player player) {
         MailCreationSession session = plugin.getMailSessions().get(player.getUniqueId());
         if (session == null) {
@@ -66,8 +68,9 @@ final class GuiCloseHandler {
         }
         String itemsTitle = plugin.legacy(config().getString("gui.items.title"));
         if (itemsTitle.equals(player.getOpenInventory().getTitle())) {
-            session.setItems(ItemEditorInventory.collectMailItems(
-                    plugin, player.getOpenInventory().getTopInventory(), actionKey));
+            Inventory editor = player.getOpenInventory().getTopInventory();
+            session.setItems(ItemEditorInventory.collectMailItems(plugin, editor, actionKey));
+            editor.clear();
         }
     }
 
