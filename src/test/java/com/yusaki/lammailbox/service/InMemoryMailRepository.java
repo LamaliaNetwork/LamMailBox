@@ -75,6 +75,13 @@ class InMemoryMailRepository implements MailRepository {
     }
 
     @Override
+    public boolean createMail(String mailId, Map<String, Object> data, List<ItemStack> mailItems) {
+        saveMail(mailId, data);
+        saveMailItems(mailId, mailItems);
+        return true;
+    }
+
+    @Override
     public List<ItemStack> loadMailItems(String mailId) {
         return new ArrayList<>(items.getOrDefault(mailId, List.of()));
     }

@@ -29,6 +29,13 @@ public interface MailRepository {
 
     void saveMailItems(String mailId, List<ItemStack> items);
 
+    /**
+     * Stores a new mail together with its items, all or nothing.
+     *
+     * @return false when nothing was stored
+     */
+    boolean createMail(String mailId, Map<String, Object> data, List<ItemStack> items);
+
     List<ItemStack> loadMailItems(String mailId);
 
     Optional<MailRecord> findRecord(String mailId);

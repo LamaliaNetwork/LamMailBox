@@ -158,37 +158,7 @@ public class SqliteMailRepository implements MailRepository {
             boolean previousAutoCommit = connection.getAutoCommit();
             try {
                 connection.setAutoCommit(false);
-                ensureMailRow(connection, mailId);
-
-                List<String> columns = new ArrayList<>();
-                List<Object> values = new ArrayList<>();
-
-                for (Map.Entry<String, Object> entry : data.entrySet()) {
-                    String key = entry.getKey();
-                    Object value = entry.getValue();
-                    switch (key) {
-                        case "claimed-players":
-                            replaceClaimedPlayers(connection, mailId, asStringList(value));
-                            break;
-                        case "commands":
-                            replaceCommands(connection, mailId, asStringList(value));
-                            break;
-                        case "command-items":
-                            replaceCommandItems(connection, mailId, asCommandItemMapList(value));
-                            break;
-                        default:
-                            String column = toColumnName(key);
-                            if (column != null) {
-                                columns.add(column);
-                                values.add(value);
-                            }
-                            break;
-                    }
-                }
-
-                if (!columns.isEmpty()) {
-                    updateColumns(connection, mailId, columns, values);
-                }
+                writeMail(connection, mailId, data);
 
                 connection.commit();
             } catch (SQLException e) {
@@ -203,6 +173,60 @@ public class SqliteMailRepository implements MailRepository {
             }
         } catch (SQLException e) {
             logger.severe("Failed to save mail " + mailId + ": " + e.getMessage());
+        }
+    }
+
+    @Override
+    public boolean createMail(String mailId, Map<String, Object> data, List<ItemStack> items) {
+        List<String> serialized = ItemSerialization.serializeItems(items);
+        try (Connection connection = getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                writeMail(connection, mailId, data);
+                writeItems(connection, mailId, serialized);
+                connection.commit();
+                return true;
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            logger.severe("Failed to create mail " + mailId + ": " + e.getMessage());
+            return false;
+        }
+    }
+
+    private void writeMail(Connection connection, String mailId, Map<String, Object> data) throws SQLException {
+        ensureMailRow(connection, mailId);
+
+        List<String> columns = new ArrayList<>();
+        List<Object> values = new ArrayList<>();
+
+        for (Map.Entry<String, Object> entry : data.entrySet()) {
+            String key = entry.getKey();
+            Object value = entry.getValue();
+            switch (key) {
+                case "claimed-players":
+                    replaceClaimedPlayers(connection, mailId, asStringList(value));
+                    break;
+                case "commands":
+                    replaceCommands(connection, mailId, asStringList(value));
+                    break;
+                case "command-items":
+                    replaceCommandItems(connection, mailId, asCommandItemMapList(value));
+                    break;
+                default:
+                    String column = toColumnName(key);
+                    if (column != null) {
+                        columns.add(column);
+                        values.add(value);
+                    }
+                    break;
+            }
+        }
+
+        if (!columns.isEmpty()) {
+            updateColumns(connection, mailId, columns, values);
         }
     }
 
@@ -484,23 +508,7 @@ public class SqliteMailRepository implements MailRepository {
             boolean previousAutoCommit = connection.getAutoCommit();
             try {
                 connection.setAutoCommit(false);
-                try (PreparedStatement delete = connection.prepareStatement("DELETE FROM mail_items WHERE mail_id = ?")) {
-                    delete.setString(1, mailId);
-                    delete.executeUpdate();
-                }
-
-                if (!serialized.isEmpty()) {
-                    try (PreparedStatement insert = connection.prepareStatement(
-                            "INSERT INTO mail_items (mail_id, ordinal, item) VALUES (?, ?, ?)")) {
-                        for (int i = 0; i < serialized.size(); i++) {
-                            insert.setString(1, mailId);
-                            insert.setInt(2, i);
-                            insert.setString(3, serialized.get(i));
-                            insert.addBatch();
-                        }
-                        insert.executeBatch();
-                    }
-                }
+                writeItems(connection, mailId, serialized);
 
                 connection.commit();
             } catch (SQLException e) {
@@ -515,6 +523,26 @@ public class SqliteMailRepository implements MailRepository {
             }
         } catch (SQLException e) {
             logger.warning("Failed to save items for mail " + mailId + ": " + e.getMessage());
+        }
+    }
+
+    private void writeItems(Connection connection, String mailId, List<String> serialized) throws SQLException {
+        try (PreparedStatement delete = connection.prepareStatement("DELETE FROM mail_items WHERE mail_id = ?")) {
+            delete.setString(1, mailId);
+            delete.executeUpdate();
+        }
+
+        if (!serialized.isEmpty()) {
+            try (PreparedStatement insert = connection.prepareStatement(
+                    "INSERT INTO mail_items (mail_id, ordinal, item) VALUES (?, ?, ?)")) {
+                for (int i = 0; i < serialized.size(); i++) {
+                    insert.setString(1, mailId);
+                    insert.setInt(2, i);
+                    insert.setString(3, serialized.get(i));
+                    insert.addBatch();
+                }
+                insert.executeBatch();
+            }
         }
     }
 

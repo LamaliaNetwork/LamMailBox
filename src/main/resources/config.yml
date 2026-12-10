@@ -1,4 +1,4 @@
-version: 1.8
+version: 1.9
 
 settings:
   max-mails-per-player: 54
@@ -543,6 +543,7 @@ messages:
   new-mail-clickable: '&a[📬 Click to View] &fNew mail from &e%sender%'
   mail-not-found: '&c✖ This mail no longer exists.'
   mail-no-access: '&c✖ You cannot access this mail.'
+  send-failed: '&c✖ Mail could not be saved. It was not sent; try again.'
   enter-schedule-date: "&e⏰ Enter delivery date (YYYY:MM:DD:HH:mm):"
   enter-expire-date: "&e⌛ Enter expiry date (YYYY:MM:DD:HH:mm):"
   invalid-date-format: "&c✖ Invalid date! Use format: YYYY:MM:DD:HH:mm"
