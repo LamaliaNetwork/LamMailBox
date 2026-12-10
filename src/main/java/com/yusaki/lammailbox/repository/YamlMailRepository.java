@@ -73,36 +73,9 @@ public class YamlMailRepository implements MailRepository {
 
     @Override
     public List<String> listActiveMailIdsFor(String playerName) {
-        if (!database.contains("mails")) {
-            return Collections.emptyList();
-        }
-        List<String> result = new ArrayList<>();
-        for (String mailId : listMailIds()) {
-            String base = "mails." + mailId + ".";
-            boolean isActive = database.getBoolean(base + "active", true);
-            if (!isActive) {
-                continue;
-            }
-            String receiver = database.getString(base + "receiver");
-            List<String> claimed = database.getStringList(base + "claimed-players");
-
-            if (receiver == null) {
-                continue;
-            }
-            if (receiver.equals("all")) {
-                if (!claimed.contains(playerName)) {
-                    result.add(mailId);
-                }
-            } else if (receiver.contains(";")) {
-                List<String> receivers = Arrays.asList(receiver.split(";"));
-                if (receivers.contains(playerName)) {
-                    result.add(mailId);
-                }
-            } else if (receiver.equals(playerName)) {
-                result.add(mailId);
-            }
-        }
-        return result;
+        return listMailIds().stream()
+                .filter(id -> findRecord(id).map(record -> record.canBeClaimedBy(playerName)).orElse(false))
+                .collect(Collectors.toList());
     }
 
     @Override
