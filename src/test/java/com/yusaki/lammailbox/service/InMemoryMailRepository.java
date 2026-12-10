@@ -24,7 +24,7 @@ class InMemoryMailRepository implements MailRepository {
     }
 
     @Override
-    public void saveMail(String mailId, Map<String, Object> data) {
+    public boolean saveMail(String mailId, Map<String, Object> data) {
         Map<String, Object> mail = mails.computeIfAbsent(mailId, id -> new HashMap<>());
         data.forEach((key, value) -> {
             if (value == null) {
@@ -33,12 +33,13 @@ class InMemoryMailRepository implements MailRepository {
                 mail.put(key, value);
             }
         });
+        return true;
     }
 
     @Override
-    public void deleteMail(String mailId) {
-        mails.remove(mailId);
+    public boolean deleteMail(String mailId) {
         items.remove(mailId);
+        return mails.remove(mailId) != null;
     }
 
     @Override

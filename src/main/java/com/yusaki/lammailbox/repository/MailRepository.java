@@ -13,9 +13,19 @@ import java.util.Optional;
 public interface MailRepository {
     Map<String, Object> loadMail(String mailId);
 
-    void saveMail(String mailId, Map<String, Object> data);
+    /**
+     * Updates stored fields for a mail.
+     *
+     * @return false when the update could not be stored
+     */
+    boolean saveMail(String mailId, Map<String, Object> data);
 
-    void deleteMail(String mailId);
+    /**
+     * Removes a mail from storage.
+     *
+     * @return false when the mail was missing or could not be deleted
+     */
+    boolean deleteMail(String mailId);
 
     List<String> listMailIds();
 
