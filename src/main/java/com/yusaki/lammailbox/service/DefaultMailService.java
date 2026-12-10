@@ -2,6 +2,7 @@ package com.yusaki.lammailbox.service;
 
 import com.tcoded.folialib.FoliaLib;
 import com.yusaki.lammailbox.model.CommandItem;
+import com.yusaki.lammailbox.repository.MailRecord;
 import com.yusaki.lammailbox.repository.MailRepository;
 import com.yusaki.lammailbox.session.MailCreationSession;
 import org.bukkit.Bukkit;
@@ -53,56 +54,31 @@ public class DefaultMailService implements MailService {
         return true;
     }
 
+    // synchronized: two region threads on Folia must not both pass the check for one mail.
     @Override
-    public boolean claimMail(Player player, String mailId) {
-        Optional<Map<String, Object>> mailOpt = repository.findMail(mailId);
-        if (mailOpt.isEmpty()) {
+    public synchronized boolean claimMail(Player player, String mailId) {
+        String name = player.getName();
+        MailRecord mail = repository.findRecord(mailId).orElse(null);
+        if (mail == null || !mail.canBeClaimedBy(name)) {
             return false;
         }
 
-        Map<String, Object> mail = mailOpt.get();
-        Object receiverObj = mail.get("receiver");
-        if (!(receiverObj instanceof String)) {
-            return false;
-        }
-        String receiver = (String) receiverObj;
-        boolean changed = false;
-
-        if ("all".equalsIgnoreCase(receiver)) {
-            List<String> claimed = new ArrayList<>();
-            Object claimedObj = mail.get("claimed-players");
-            if (claimedObj instanceof List) {
-                for (Object value : (List<?>) claimedObj) {
-                    if (value != null) {
-                        claimed.add(value.toString());
-                    }
-                }
+        if (mail.receiver().equalsIgnoreCase("all")) {
+            List<String> claimed = new ArrayList<>(mail.claimedPlayers());
+            claimed.add(name);
+            repository.saveMail(mailId, Map.of("claimed-players", claimed));
+        } else {
+            List<String> remaining = mail.getReceiverList().stream()
+                    .filter(receiver -> !receiver.equalsIgnoreCase(name))
+                    .collect(Collectors.toList());
+            if (remaining.isEmpty()) {
+                repository.deleteMail(mailId);
+            } else {
+                repository.saveMail(mailId, Map.of("receiver", String.join(";", remaining)));
             }
-            if (!claimed.contains(player.getName())) {
-                claimed.add(player.getName());
-                repository.saveMail(mailId, Map.of("claimed-players", claimed));
-                changed = true;
-            }
-        } else if (receiver.contains(";")) {
-            List<String> receivers = new ArrayList<>(Arrays.asList(receiver.split(";")));
-            if (receivers.remove(player.getName())) {
-                if (receivers.isEmpty()) {
-                    repository.deleteMail(mailId);
-                } else {
-                    repository.saveMail(mailId, Map.of("receiver", String.join(";", receivers)));
-                }
-                changed = true;
-            }
-        } else if (receiver.equalsIgnoreCase(player.getName())) {
-            repository.deleteMail(mailId);
-            changed = true;
         }
-
-        if (changed) {
-            saveAsync();
-        }
-
-        return changed;
+        saveAsync();
+        return true;
     }
 
     @Override
